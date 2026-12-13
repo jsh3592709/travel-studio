@@ -5,8 +5,8 @@
 // - Photos / PDFs / QR images stay on each device (only the itinerary syncs).
 
 export const CLOUD_CONFIG = {
-  url: 'https://wwkmjqclgyorxymwodto.supabase.co',
-  key: 'sb_publishable_1kMfjmCF6BehrTVMpYPnjg_Gxl9aa8R',
+  url: '', // set to the dedicated travel-studio Supabase project
+  key: '',
   table: 'trips'
 };
 
@@ -22,7 +22,7 @@ function lib() {
 
 export async function initCloud() {
   const sb = lib();
-  if (!sb) return null;
+  if (!sb || !CLOUD_CONFIG.url || !CLOUD_CONFIG.key) return null;
   try {
     client = sb.createClient(CLOUD_CONFIG.url, CLOUD_CONFIG.key, {
       auth: { persistSession: true, autoRefreshToken: true, storageKey: 'travel-studio-cloud-auth' }
@@ -264,6 +264,7 @@ export function showUpdateBanner() {
 
 export function showSignInGate() {
   return new Promise((resolve) => {
+    if (!client) { resolve(false); return; }
     ensureCss();
     if (localStorage.getItem('ts-cloud-skip') === '1') { resolve(false); return; }
     const wrap = document.createElement('div');
