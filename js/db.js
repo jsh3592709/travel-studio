@@ -1,3 +1,4 @@
+import { queuePush as cloudQueuePush, deleteRemote as cloudDeleteRemote } from './cloud.js';
 // ============================================================================
 // Travel Studio v3 — IndexedDB Offline Storage Vault (Update-Safe Contract)
 // Author: Wan (SealBoss)
@@ -469,6 +470,7 @@ export async function saveTrip(trip) {
         }
       }
     } catch {}
+    cloudQueuePush(trip);
     return;
   }
 
@@ -479,12 +481,14 @@ export async function saveTrip(trip) {
   if (!fbOk) {
     throw new Error('Failed to persist trip');
   }
+  cloudQueuePush(trip);
 }
 
 export async function deleteTrip(id) {
   const key = String(id || '');
   if (!key) return;
   recordTripDeleted(key);
+  cloudDeleteRemote(key);
   try {
     await runTx('trips', 'readwrite', (s) => s.delete(key));
     await runTx('weatherCache', 'readwrite', (s) => s.delete(key)).catch(() => {});

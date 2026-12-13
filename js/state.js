@@ -3,6 +3,7 @@
 // ============================================================================
 
 import * as db from './db.js';
+import * as cloud from './cloud.js';
 import { deepClone, normalizeTrip } from './schema.js';
 
 const MAX_HISTORY = 40;
@@ -614,6 +615,29 @@ export async function loadInitialData() {
     trips = trips.map((t) => normalizeTrip(t));
     if (storageRes.idbOk && trips.length && !firstRunSeeded) {
       db.saveSetting('firstRunSeeded', true).catch(() => {});
+    }
+  }
+
+  // Private family cloud sync (Supabase): sign in once per device, then trips merge both ways.
+  if (storageRes.idbOk) {
+    try {
+      await cloud.initCloud();
+      if (!cloud.isSignedIn()) await cloud.showSignInGate();
+      if (cloud.isSignedIn()) {
+        trips = await cloud.syncOnLoad(trips, {
+          normalize: (raw) => normalizeTrip(raw),
+          saveLocal: (t) => db.saveTrip(t),
+          deleteLocal: (id) => db.deleteTrip(id),
+          getKnown: () => db.getSetting('cloudKnownIds', []).catch(() => []),
+          setKnown: (ids) => db.saveSetting('cloudKnownIds', ids).catch(() => {})
+        });
+      }
+      document.addEventListener('visibilitychange', () => {
+        if (document.visibilityState === 'visible') cloud.checkForRemoteChanges(appState.trips);
+      });
+      window.addEventListener('hashchange', () => {});
+    } catch {
+      /* cloud unavailable: keep working offline */
     }
   }
 
