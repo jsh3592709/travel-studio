@@ -3,7 +3,7 @@
 // ============================================================================
 
 import { bi, biSecondary, esc, iconHtml, ui } from './i18n.js';
-import { computeBudgetSummary, formatMoneyFromHome, localCur } from './format.js';
+import { computeBudgetSummary, formatMoneyFromHome, localCur, SHOW_BUDGET } from './format.js';
 import { getStopPlaceKey } from './schema.js';
 import { appState } from './state.js';
 
@@ -81,7 +81,7 @@ export function renderShelf() {
               ? `<span class="pill pill-warning">${iconHtml('alert')} ${esc(ui(lang, 'unsavedExportBadge'))}</span>`
               : '') +
           '</div>' +
-          (budget.plannedHome > 0
+          (SHOW_BUDGET && budget.plannedHome > 0
             ? '<div class="trip-shelf-budget">' +
                 '<div class="trip-shelf-budget-row tabular">' +
                   `<span>${esc(ui(lang, 'tripBudget'))}</span>` +

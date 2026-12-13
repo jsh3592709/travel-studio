@@ -5,6 +5,7 @@
 import { bi, biSecondary, esc, iconHtml, transportModeIcon, ui } from './i18n.js';
 import {
   computeBudgetSummary,
+  SHOW_BUDGET,
   fmtNumber,
   formatMoneyFromHome,
   homeCur,
@@ -203,7 +204,7 @@ export function renderOverview(trip) {
   html += '</section>';
 
   // Trip Budget Summary Card
-  html +=
+  if (SHOW_BUDGET) html +=
     '<section class="card">' +
       '<div class="card-header-wrap">' +
         '<div>' +

@@ -203,8 +203,12 @@ function setStatus(st) {
   renderPill();
 }
 
+let pillKey = '';
 function renderPill() {
   if (typeof document === 'undefined') return;
+  const key = [location.hash, isSignedIn(), Boolean(client), lastStatus].join('|');
+  if (key === pillKey && pill) return;
+  pillKey = key;
   ensureCss();
   const onShelf = !location.hash || location.hash === '#' || location.hash.startsWith('#shelf');
   if (!onShelf || (!isSignedIn() && !client)) {
@@ -244,7 +248,10 @@ function renderPill() {
 }
 
 if (typeof window !== 'undefined') {
+  // The app switches views with history.pushState (no hashchange event), so re-check periodically
   window.addEventListener('hashchange', renderPill);
+  window.addEventListener('popstate', renderPill);
+  setInterval(renderPill, 800);
 }
 
 let bannerShown = false;

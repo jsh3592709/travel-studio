@@ -78,6 +78,9 @@ export function formatStopPriceBadge(trip, stop) {
   return `${homeSym(trip)} ${fmtNumber(Math.round(homeAmt))}`;
 }
 
+// Budget display switched off for this family deployment (set true to bring it back)
+export const SHOW_BUDGET = false;
+
 export function computeBudgetSummary(trip) {
   const fixedItems = (trip && trip.budget && trip.budget.fixedItems) || [];
   let plannedHome = 0;

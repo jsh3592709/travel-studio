@@ -31,8 +31,7 @@ import {
   getTransitSegmentLabel,
   isMetroMode,
   minutesToClock,
-  parseTransitDurationMins
-} from './format.js';
+  parseTransitDurationMins, SHOW_BUDGET } from './format.js';
 import { END_ANCHOR_ID, findScheduledOccurrences, getStopPlaceKey, isVehicleTransitMode, resolveDayAnchor, START_ANCHOR_ID } from './schema.js';
 import { buildGoogleImagesUrl, renderDayGoogleRouteButtons, renderSplitMapButton, renderSplitSearchButton } from './maps.js';
 import { formatFileSize, getMediaUrl, getStopCoverPhoto } from './media.js';
@@ -318,7 +317,7 @@ function renderStopCard(trip, day, stop, { index, hasConflict, lang }) {
         (stop.paymentMethod === 'cash_only' ? `<span class="pill pill-warning">${esc(ui(lang, 'payCashOnly'))}</span>` : '') +
       '</div>' +
       '<div class="stop-top-actions">' +
-        `<button type="button" class="price-chip tabular" data-action="open-price" data-container="${esc(day.id)}" data-stop-id="${esc(stop.id)}" title="${esc(ui(lang, 'priceModalTitle'))}">${esc(formatStopPriceBadge(trip, stop))}</button>` +
+        (SHOW_BUDGET ? `<button type="button" class="price-chip tabular" data-action="open-price" data-container="${esc(day.id)}" data-stop-id="${esc(stop.id)}" title="${esc(ui(lang, 'priceModalTitle'))}">${esc(formatStopPriceBadge(trip, stop))}</button>` : '') +
         `<button type="button" class="stop-edit-icon-btn" data-action="open-activity-editor" data-container="${esc(day.id)}" data-stop-id="${esc(stop.id)}" title="${esc(ui(lang, 'activityEditTitle'))}" aria-label="${esc(ui(lang, 'activityEditTitle'))}">${iconHtml('edit')}</button>` +
         (isDoneOrSkipped && !isReorder
           ? `<button type="button" class="stop-edit-icon-btn" data-action="toggle-collapsed-stop" data-stop-id="${esc(stop.id)}" aria-label="Collapse">${iconHtml('chevronUp')}</button>`
@@ -993,7 +992,7 @@ export function renderDayTimeline(trip, day) {
         `<div class="context-weather-row">${iconHtml('weather')} <span>${esc(weatherStr)}</span></div>` +
         `<span class="pill">${esc(bi(day.zone, lang))}</span>` +
       '</div>' +
-      '<div class="context-row context-budget-row">' +
+      (SHOW_BUDGET ? '<div class="context-row context-budget-row">' +
         '<div class="context-budget-top">' +
           `<strong>${esc(ui(lang, 'tripBudget'))}</strong>` +
           `<span class="tabular"><strong>${esc(formatMoneyFromHome(trip, budget.paidHome))}</strong> ${esc(ui(lang, 'actualLabel'))} / ${esc(formatMoneyFromHome(trip, budget.plannedHome))} ${esc(ui(lang, 'plannedLabel'))}</span>` +
@@ -1002,7 +1001,7 @@ export function renderDayTimeline(trip, day) {
         (dayBudget.plannedHome > 0
           ? `<div style="font-size:11.5px;color:var(--text-muted);display:flex;justify-content:space-between" class="tabular"><span>${esc(ui(lang, 'dayBudget'))}</span><span>${esc(formatMoneyFromHome(trip, dayBudget.actualHome))} / ${esc(formatMoneyFromHome(trip, dayBudget.plannedHome))}</span></div>`
           : '') +
-      '</div>' +
+      '</div>' : '') +
       (dayRouteBtnsHtml
         ? `<div class="context-row context-route-row"><div class="context-route-actions">${dayRouteBtnsHtml}</div></div>`
         : '') +
