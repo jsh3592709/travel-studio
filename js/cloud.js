@@ -5,8 +5,8 @@
 // - Photos / PDFs / QR images stay on each device (only the itinerary syncs).
 
 export const CLOUD_CONFIG = {
-  url: '', // set to the dedicated travel-studio Supabase project
-  key: '',
+  url: 'https://pdlfkxcimfmdbklvxken.supabase.co', // dedicated travel-studio project
+  key: 'sb_publishable_XWAlUeQ_6zOzVVBdeiYFGA_jC34C79r',
   table: 'trips'
 };
 
