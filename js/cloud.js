@@ -30,6 +30,23 @@ async function loadRoles() {
 
 function uid() { return (session && session.user && session.user.id) || ''; }
 
+// Invite / password-reset links land here as #access_token=...&type=invite|recovery (or #error=...)
+const LINK = (() => {
+  try {
+    const h = (typeof location !== 'undefined' && location.hash) || '';
+    if (!/access_token=|error_code=|error=/.test(h)) return null;
+    const p = new URLSearchParams(h.replace(/^#/, ''));
+    const out = {
+      access_token: p.get('access_token'), refresh_token: p.get('refresh_token'),
+      type: p.get('type'), error: p.get('error_description') || p.get('error_code') || p.get('error')
+    };
+    history.replaceState(null, '', location.pathname + location.search + '#shelf'); // keep tokens out of history
+    return out;
+  } catch { return null; }
+})();
+let needsPassword = false;
+let linkError = '';
+
 function lib() {
   return typeof window !== 'undefined' && window.supabase && window.supabase.createClient ? window.supabase : null;
 }
@@ -39,10 +56,18 @@ export async function initCloud() {
   if (!sb || !CLOUD_CONFIG.url || !CLOUD_CONFIG.key) return null;
   try {
     client = sb.createClient(CLOUD_CONFIG.url, CLOUD_CONFIG.key, {
-      auth: { persistSession: true, autoRefreshToken: true, storageKey: 'travel-studio-cloud-auth' }
+      auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: false, storageKey: 'travel-studio-cloud-auth' }
     });
+    if (LINK && LINK.access_token && LINK.refresh_token) {
+      const { data: d2, error } = await client.auth.setSession({ access_token: LINK.access_token, refresh_token: LINK.refresh_token });
+      if (!error && d2 && d2.session) {
+        needsPassword = LINK.type === 'invite' || LINK.type === 'recovery' || LINK.type === 'signup';
+      }
+    }
     const { data } = await client.auth.getSession();
     session = data && data.session ? data.session : null;
+    if (session && needsPassword) await showSetPassword(LINK.type);
+    else if (LINK && LINK.error) linkError = LINK.error;
   } catch {
     session = null;
   }
@@ -328,12 +353,23 @@ export function showSignInGate() {
         <input type="password" name="password" autocomplete="current-password" placeholder="Password 密碼" required>
         <div class="err"></div>
         <button type="submit">登入 Sign in</button>
+        <button type="button" class="skip forgot">忘記密碼？ Forgot password?</button>
         <button type="button" class="skip">暫時唔登入 Not now</button>
       </form>`;
     document.body.appendChild(wrap);
     const form = wrap.querySelector('form');
     const err = wrap.querySelector('.err');
-    wrap.querySelector('.skip').onclick = () => {
+    if (linkError) err.textContent = '連結已失效，請叫對方再寄一次 · This link has expired or was already used, ask for a new one';
+    wrap.querySelector('.forgot').onclick = async () => {
+      const email = (form.email.value || '').trim() || (prompt('Email') || '').trim();
+      if (!email) return;
+      err.textContent = '';
+      const { error } = await client.auth.resetPasswordForEmail(email, { redirectTo: location.origin + location.pathname });
+      err.style.color = error ? '#B91C1C' : '#065F46';
+      err.textContent = error ? '寄唔到，請稍後再試 · Could not send, try again later'
+        : '已寄出重設連結（如帳戶存在）· If that account exists, a reset link is on its way';
+    };
+    wrap.querySelector('.skip:not(.forgot)').onclick = () => {
       localStorage.setItem('ts-cloud-skip', '1');
       wrap.remove();
       resolve(false);
@@ -500,4 +536,45 @@ async function openShareModal(tripId) {
     f.email.value = '';
     refresh();
   };
+}
+
+
+/* ---------------- set password (after invite / reset link) ---------------- */
+function showSetPassword(type) {
+  return new Promise((resolve) => {
+    ensureCss();
+    const wrap = document.createElement('div');
+    wrap.id = 'ts-cloud-gate';
+    const title = type === 'recovery' ? '重設密碼 · Reset password' : '歡迎！設定密碼 · Welcome! Set your password';
+    wrap.innerHTML = `
+      <form autocomplete="on">
+        <h2>${title}</h2>
+        <p>${(session && session.user && session.user.email) || ''}<br>最少 12 個字，要有大楷、細楷同數字。<br>At least 12 characters with upper case, lower case and a number.</p>
+        <input type="email" name="username" autocomplete="username" value="${((session && session.user && session.user.email) || '').replace(/"/g, '')}" style="display:none">
+        <input type="password" name="pw" autocomplete="new-password" placeholder="新密碼 New password" required>
+        <input type="password" name="pw2" autocomplete="new-password" placeholder="再輸入 Confirm password" required>
+        <div class="err"></div>
+        <button type="submit">儲存密碼 Save password</button>
+      </form>`;
+    document.body.appendChild(wrap);
+    const form = wrap.querySelector('form');
+    const err = wrap.querySelector('.err');
+    form.onsubmit = async (e) => {
+      e.preventDefault();
+      err.textContent = '';
+      const pw = form.pw.value;
+      if (pw !== form.pw2.value) { err.textContent = '兩次輸入唔一樣 · Passwords don\'t match'; return; }
+      if (pw.length < 12 || !/[a-z]/.test(pw) || !/[A-Z]/.test(pw) || !/\d/.test(pw)) {
+        err.textContent = '密碼太弱 · Needs 12+ characters with upper, lower case and a number'; return;
+      }
+      const btn = form.querySelector('button');
+      btn.disabled = true;
+      const { error } = await client.auth.updateUser({ password: pw });
+      btn.disabled = false;
+      if (error) { err.textContent = '儲存失敗：' + (error.message || '') + ' · Could not save, try again'; return; }
+      needsPassword = false;
+      wrap.remove();
+      resolve(true);
+    };
+  });
 }
