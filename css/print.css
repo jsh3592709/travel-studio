@@ -1,0 +1,355 @@
+/* ==========================================================================
+   A4 Print Stylesheet (Forced Crisp Light Theme)
+   ========================================================================== */
+
+#print-root {
+  display: none;
+}
+
+@page {
+  size: A4 portrait;
+  margin: 13mm 12mm 14mm 12mm;
+}
+
+@media print {
+  html, body {
+    background: #FFFFFF !important;
+    color: #111827 !important;
+    font-size: 9.5pt;
+    line-height: 1.42;
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+
+  #app-shell,
+  .sheet-backdrop,
+  .modal-backdrop,
+  .media-overlay,
+  .toast {
+    display: none !important;
+  }
+
+  #print-root {
+    display: block !important;
+    color: #111827;
+  }
+
+  .pr-header {
+    border-bottom: 2px solid #003747;
+    padding-bottom: 8px;
+    margin-bottom: 12px;
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-end;
+    gap: 12px;
+  }
+
+  .pr-title {
+    margin: 0;
+    font-size: 17pt;
+    font-weight: 800;
+    color: #003747;
+    line-height: 1.2;
+  }
+
+  .pr-subtitle {
+    margin: 3px 0 0;
+    font-size: 9.5pt;
+    color: #41484B;
+  }
+
+  .pr-meta-right {
+    text-align: right;
+    font-size: 8.5pt;
+    color: #41484B;
+    line-height: 1.4;
+  }
+
+  .pr-section-title {
+    margin: 14px 0 7px;
+    padding: 4px 10px;
+    background: #003747;
+    color: #FFFFFF;
+    font-size: 10.5pt;
+    font-weight: 700;
+    border-radius: 5px;
+    break-after: avoid;
+    page-break-after: avoid;
+  }
+
+  .pr-day-block {
+    margin-bottom: 12px;
+  }
+
+  .pr-day-banner {
+    margin: 12px 0 7px;
+    padding: 6px 10px;
+    background: #E8F4F8;
+    border-left: 4px solid #003747;
+    border-radius: 4px;
+    break-inside: avoid;
+    page-break-inside: avoid;
+    break-after: avoid;
+    page-break-after: avoid;
+  }
+
+  .pr-keep-first {
+    break-inside: avoid;
+    page-break-inside: avoid;
+  }
+
+  .pr-day-banner h2 {
+    margin: 0;
+    font-size: 11.5pt;
+    font-weight: 800;
+    color: #003747;
+  }
+
+  .pr-day-banner p {
+    margin: 2px 0 0;
+    font-size: 8.8pt;
+    color: #374151;
+  }
+
+  .pr-grid-2 {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+    margin-bottom: 8px;
+  }
+
+  .pr-card {
+    border: 1px solid #CBD5E1;
+    border-radius: 7px;
+    padding: 8px 10px;
+    background: #FFFFFF;
+    break-inside: avoid;
+    page-break-inside: avoid;
+    margin-bottom: 6px;
+  }
+
+  .pr-card-tinted {
+    background: #F8FAFC;
+    border: 1px solid #CBD5E1;
+  }
+
+  .pr-card-optional {
+    background: #F8FAFC;
+    border: 1px dashed #64748B;
+  }
+
+  .pr-card-restaurant {
+    border-left: 3.5px solid #9B4500;
+  }
+
+  .pr-cat-hotel { border-left: 3.5px solid #0F4C75; }
+  .pr-cat-activity { border-left: 3.5px solid #0E5138; }
+  .pr-cat-other { border-left: 3.5px solid #41484B; }
+
+  .pr-badge-cat-hotel { background: #DDF2FE; color: #0F4C75; }
+  .pr-badge-cat-restaurant { background: #FFE8D6; color: #9B4500; }
+  .pr-badge-cat-activity { background: #D6F5E3; color: #0E5138; }
+  .pr-badge-cat-other { background: #E9ECEF; color: #41484B; }
+
+  .pr-badge-strip {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 3px;
+    margin: 2px 0 3px;
+  }
+
+  /* Strict Compact Cover Photo Thumbnail Cap (Never expands to full page) */
+  .pr-stop-with-photo {
+    display: flex;
+    align-items: flex-start;
+    gap: 8px;
+  }
+
+  .pr-stop-body {
+    flex: 1;
+    min-width: 0;
+  }
+
+  .pr-cover-thumb {
+    width: 26mm !important;
+    height: 20mm !important;
+    max-width: 28mm !important;
+    max-height: 22mm !important;
+    min-width: 26mm;
+    object-fit: cover !important;
+    border-radius: 4px;
+    border: 0.6pt solid #CBD5E1;
+    flex-shrink: 0;
+    display: block;
+    margin-top: 1px;
+  }
+
+  .pr-extra-note {
+    background: #FFF7ED;
+    border: 0.6pt solid #FDBA74;
+    color: #9A3412;
+    padding: 3px 6px;
+    border-radius: 4px;
+  }
+
+  .pr-transit-stations {
+    color: #003747;
+    font-weight: 700;
+  }
+
+  .pr-transit-service {
+    color: #475569;
+    font-weight: 600;
+  }
+
+  .pr-transit-rich {
+    margin-top: 2px;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 3px 5px;
+    font-size: 7.8pt;
+  }
+
+  .pr-line-pill {
+    display: inline-block;
+    padding: 1px 6px;
+    border-radius: 999px;
+    font-weight: 700;
+    font-size: 7.6pt;
+  }
+
+  .pr-transfer-badge {
+    display: inline-block;
+    padding: 1px 5px;
+    border-radius: 4px;
+    background: #FEF3C7;
+    color: #92400E;
+    font-weight: 700;
+    font-size: 7.5pt;
+  }
+
+  .pr-transit-fixed {
+    margin-top: 2px;
+    font-size: 7.8pt;
+    color: #0F172A;
+    background: #FFFBEB;
+    border-left: 2pt solid #D97706;
+    padding: 2px 5px;
+    border-radius: 2px;
+  }
+
+  .pr-stop-top {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    gap: 8px;
+    margin-bottom: 3px;
+  }
+
+  .pr-stop-title {
+    font-size: 10.2pt;
+    font-weight: 700;
+    color: #0F172A;
+  }
+
+  .pr-native {
+    font-size: 9pt;
+    font-weight: 700;
+    color: #003747;
+    background: #F1F5F9;
+    padding: 2px 6px;
+    border-radius: 4px;
+    display: inline-block;
+    margin: 2px 0 4px;
+  }
+
+  .pr-badge {
+    display: inline-block;
+    padding: 1.5px 6px;
+    border-radius: 999px;
+    font-size: 7.8pt;
+    font-weight: 700;
+    background: #E2E8F0;
+    color: #1E293B;
+    margin-right: 4px;
+  }
+
+  .pr-badge-primary { background: #003747; color: #FFFFFF; }
+  .pr-badge-success { background: #D1FAE5; color: #065F46; }
+  .pr-badge-warn { background: #FFEDD5; color: #9A3412; }
+  .pr-badge-danger { background: #FEE2E2; color: #991B1B; }
+
+  .pr-transit {
+    margin: 3px 0 5px 14px;
+    padding: 2.5px 8px;
+    border-left: 2px solid #94A3B8;
+    font-size: 8.3pt;
+    color: #334155;
+    background: #F1F5F9;
+    border-radius: 0 4px 4px 0;
+    break-inside: avoid;
+    page-break-inside: avoid;
+  }
+
+  .pr-anchor {
+    margin: 3px 0 4px;
+    padding: 4px 8px;
+    border: 0.8pt solid #94A3B8;
+    border-left: 3.5px solid #003747;
+    background: #F8FAFC;
+    border-radius: 4px;
+    font-size: 8.6pt;
+    color: #0F172A;
+    break-inside: avoid;
+    page-break-inside: avoid;
+  }
+
+  .pr-notes {
+    font-size: 8.7pt;
+    color: #334155;
+    margin: 3px 0 0;
+  }
+
+  .pr-fallback {
+    border: 1px solid #94A3B8;
+    background: #F8FAFC;
+    border-radius: 6px;
+    padding: 7px 9px;
+    margin-top: 6px;
+    break-inside: avoid;
+    page-break-inside: avoid;
+    font-size: 8.5pt;
+  }
+
+  .pr-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 8.5pt;
+    margin-bottom: 8px;
+  }
+
+  .pr-table th,
+  .pr-table td {
+    border: 1px solid #CBD5E1;
+    padding: 4px 6px;
+    text-align: left;
+    vertical-align: top;
+  }
+
+  .pr-table th {
+    background: #F1F5F9;
+    font-weight: 700;
+    color: #0F172A;
+  }
+
+  .pr-table tr {
+    break-inside: avoid;
+    page-break-inside: avoid;
+  }
+
+  .pr-page-break {
+    break-before: page;
+    page-break-before: always;
+  }
+}

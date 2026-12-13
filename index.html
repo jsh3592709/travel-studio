@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+<!--
+  Travel Studio v3 · 旅遊規劃室
+  Author: Wan (SealBoss)
+  Offline-first bilingual PWA & travel itinerary studio.
+-->
+<html lang="zh-Hant" data-theme="bright">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <meta name="author" content="Wan (SealBoss)">
+  <meta name="theme-color" content="#F7F9FB">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <meta name="apple-mobile-web-app-title" content="Travel Studio">
+  <link rel="manifest" href="./manifest.webmanifest">
+  <link rel="icon" type="image/svg+xml" href="./icons/icon.svg">
+  <link rel="icon" type="image/png" sizes="192x192" href="./icons/icon-192.png">
+  <link rel="apple-touch-icon" sizes="180x180" href="./icons/icon-180.png">
+  <title>Travel Studio v3 · 旅遊規劃室</title>
+  <link rel="stylesheet" href="./vendor/maplibre-gl.css">
+  <link rel="stylesheet" href="./css/tokens.css">
+  <link rel="stylesheet" href="./css/shell.css">
+  <link rel="stylesheet" href="./css/timetable.css">
+  <link rel="stylesheet" href="./css/directory.css">
+  <link rel="stylesheet" href="./css/sheets.css">
+  <link rel="stylesheet" href="./css/map.css">
+  <link rel="stylesheet" href="./css/print.css">
+  <style>
+    html[data-file-guard="1"] #app-shell,
+    html[data-file-guard="1"] #toast-el {
+      display: none !important;
+    }
+  </style>
+</head>
+<body>
+  <!-- Bilingual file:// protocol guard (only visible if index.html is double-clicked directly) -->
+  <div id="file-protocol-guard" hidden style="min-height:100vh;display:none;align-items:center;justify-content:center;padding:24px;background:#F4F7FA;color:#111827;font-family:-apple-system,BlinkMacSystemFont,'PingFang TC','Noto Sans TC','Segoe UI',Roboto,sans-serif;box-sizing:border-box;">
+    <div style="max-width:560px;width:100%;background:#FFFFFF;border:1px solid #DCE3EC;border-radius:18px;padding:28px 26px;box-shadow:0 12px 32px rgba(15,23,42,0.08);line-height:1.6;">
+      <div style="display:inline-flex;align-items:center;gap:8px;padding:4px 12px;border-radius:999px;background:#FEF3C7;color:#92400E;font-size:13px;font-weight:700;margin-bottom:14px;">
+        ⚠️ Travel Studio v3 · 本地啟動提示 / Local Launcher Required
+      </div>
+      <h1 style="margin:0 0 10px;font-size:21px;line-height:1.35;color:#0F172A;">
+        請不要直接雙擊 <code style="background:#F1F5F9;padding:2px 6px;border-radius:6px;font-size:18px;">index.html</code>
+      </h1>
+      <p style="margin:0 0 16px;font-size:15px;color:#334155;">
+        直接打開 <code style="background:#F1F5F9;padding:1px 5px;border-radius:4px;">index.html</code>（<code>file://</code> 模式）會被瀏覽器封鎖，無法載入系統或自動儲存行程。<br>
+        請<strong>關閉此分頁</strong>，回到資料夾最外層，雙擊以下啟動檔：
+      </p>
+      <div style="background:#F8FAFC;border:1px solid #E2E8F0;border-radius:12px;padding:14px 16px;margin-bottom:18px;font-size:14.5px;color:#0F172A;">
+        <div style="margin-bottom:8px;"><strong>Mac：</strong>雙擊 <code style="background:#E2E8F0;padding:2px 6px;border-radius:5px;font-weight:700;">1_Open_Travel_Studio_Mac.command</code><br><span style="font-size:13px;color:#475569;">（首次開啟若見安全提示，請在檔案上按右鍵 →「打開」）</span></div>
+        <div style="margin-bottom:8px;"><strong>Windows：</strong>雙擊 <code style="background:#E2E8F0;padding:2px 6px;border-radius:5px;font-weight:700;">1_Open_Travel_Studio_Windows.bat</code></div>
+        <div><strong>Antigravity：</strong>直接在對話輸入 <code style="background:#E0F2FE;color:#0369A1;padding:2px 6px;border-radius:5px;font-weight:700;">open the app</code></div>
+      </div>
+      <hr style="border:none;border-top:1px solid #E2E8F0;margin:18px 0;">
+      <h2 style="margin:0 0 8px;font-size:17px;line-height:1.35;color:#0F172A;">
+        Please Do Not Open <code style="background:#F1F5F9;padding:2px 6px;border-radius:6px;font-size:15px;">index.html</code> Directly
+      </h2>
+      <p style="margin:0;font-size:14px;color:#475569;">
+        Opening <code>index.html</code> directly via <code>file://</code> prevents the browser from loading Travel Studio modules and auto-saving your trips. Please <strong>close this tab</strong> and double-click <code>1_Open_Travel_Studio_Mac.command</code> (Mac) or <code>1_Open_Travel_Studio_Windows.bat</code> (Windows) in the kit's root folder—or type <strong>"open the app"</strong> in Antigravity.
+      </p>
+    </div>
+  </div>
+  <script>
+    (function () {
+      if (window.location.protocol === 'file:') {
+        var guard = document.getElementById('file-protocol-guard');
+        if (guard) {
+          guard.hidden = false;
+          guard.style.display = 'flex';
+        }
+        document.documentElement.setAttribute('data-file-guard', '1');
+      }
+    })();
+  </script>
+
+  <div id="app-shell">
+    <header id="app-header" class="top-header"></header>
+    <div id="ios-safari-install-banner" class="ios-install-banner" role="note" hidden></div>
+    <main id="main-slot" class="main-content"></main>
+    <nav id="bottom-nav-slot" class="bottom-nav" aria-label="Travel Utilities"></nav>
+  </div>
+
+  <div id="sheet-backdrop" class="sheet-backdrop" aria-hidden="true"></div>
+  <div id="modal-backdrop" class="modal-backdrop" aria-hidden="true"></div>
+  <div id="media-overlay" class="media-overlay" aria-hidden="true"></div>
+  <div id="sw-update-banner" class="sw-update-banner" role="status" aria-live="polite" hidden></div>
+  <div id="toast-el" class="toast" role="status" aria-live="polite"></div>
+
+  <!-- Hidden file inputs for backup imports & mobile-safe offline media uploads -->
+  <!-- No restrictive accept filter on backup import so iOS Files / WhatsApp never grey out .tsbackup.json -->
+  <input type="file" id="global-import-input" style="display:none">
+  <input type="file" id="stop-photo-input" accept="image/*" multiple style="display:none">
+  <input type="file" id="stop-pdf-input" accept="application/pdf,.pdf" multiple style="display:none">
+  <input type="file" id="stop-qr-input" accept="image/*" multiple style="display:none">
+  <input type="file" id="transit-img-input" accept="image/*" multiple style="display:none">
+  <input type="file" id="transit-pdf-input" accept="application/pdf,.pdf" multiple style="display:none">
+  <input type="file" id="station-photo-input" accept="image/*" style="display:none">
+
+  <!-- Print-only synced A4 guide -->
+  <div id="print-root" aria-hidden="true"></div>
+
+  <script src="./vendor/maplibre-gl.js"></script>
+  <script type="module" src="./js/main.js"></script>
+</body>
+</html>

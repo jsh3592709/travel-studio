@@ -1,0 +1,32 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+  <defs>
+    <linearGradient id="bg" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#003747"/>
+      <stop offset="100%" stop-color="#0B5368"/>
+    </linearGradient>
+    <linearGradient id="accent" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#E0F6FF"/>
+      <stop offset="100%" stop-color="#8BD9FC"/>
+    </linearGradient>
+  </defs>
+  <!-- Full-bleed background (iOS & Android apply their own rounded masks cleanly) -->
+  <rect width="512" height="512" fill="url(#bg)"/>
+  <!-- Subtle outer compass ring -->
+  <circle cx="256" cy="256" r="176" fill="none" stroke="#BBE9FE" stroke-opacity="0.22" stroke-width="10"/>
+  <!-- Cardinal compass ticks -->
+  <g stroke="#BBE9FE" stroke-opacity="0.55" stroke-width="10" stroke-linecap="round">
+    <line x1="256" y1="62" x2="256" y2="88"/>
+    <line x1="256" y1="424" x2="256" y2="450"/>
+    <line x1="62" y1="256" x2="88" y2="256"/>
+    <line x1="424" y1="256" x2="450" y2="256"/>
+  </g>
+  <!-- Route arc connecting origin dot to destination compass needle -->
+  <path d="M 148 340 C 176 232, 240 200, 352 162" fill="none" stroke="#BBE9FE" stroke-width="18" stroke-linecap="round" stroke-dasharray="1 0" opacity="0.38"/>
+  <!-- Compass diamond / travel pin centerpiece -->
+  <g transform="translate(256 256) rotate(42)">
+    <polygon points="0,-138 42,0 0,24 -42,0" fill="url(#accent)"/>
+    <polygon points="0,138 42,0 0,-24 -42,0" fill="#FFFFFF" fill-opacity="0.92"/>
+  </g>
+  <!-- Center pivot jewel -->
+  <circle cx="256" cy="256" r="24" fill="#003747" stroke="#FFFFFF" stroke-width="10"/>
+</svg>
