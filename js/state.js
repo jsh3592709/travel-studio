@@ -622,15 +622,18 @@ export async function loadInitialData() {
   if (storageRes.idbOk) {
     try {
       await cloud.initCloud();
+      const cloudHelpers = {
+        normalize: (raw) => normalizeTrip(raw),
+        saveLocal: (t) => db.saveTrip(t),
+        deleteLocal: (id) => db.deleteTrip(id),
+        getKnown: () => db.getSetting('cloudKnownIds', []).catch(() => []),
+        setKnown: (ids) => db.saveSetting('cloudKnownIds', ids).catch(() => {})
+      };
+      trips = await cloud.wipeIfNeeded(trips, cloudHelpers);
       if (!cloud.isSignedIn()) await cloud.showSignInGate();
       if (cloud.isSignedIn()) {
-        trips = await cloud.syncOnLoad(trips, {
-          normalize: (raw) => normalizeTrip(raw),
-          saveLocal: (t) => db.saveTrip(t),
-          deleteLocal: (id) => db.deleteTrip(id),
-          getKnown: () => db.getSetting('cloudKnownIds', []).catch(() => []),
-          setKnown: (ids) => db.saveSetting('cloudKnownIds', ids).catch(() => {})
-        });
+        trips = await cloud.wipeIfNeeded(trips, cloudHelpers);
+        trips = await cloud.syncOnLoad(trips, cloudHelpers);
       }
       document.addEventListener('visibilitychange', () => {
         if (document.visibilityState === 'visible') cloud.checkForRemoteChanges(appState.trips);

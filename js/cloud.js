@@ -15,6 +15,20 @@ let client = null;
 let session = null;
 let suppress = 0; // >0 while applying cloud data locally (don't echo back)
 const timers = new Map();
+const roles = new Map();       // tripId -> 'owner' | 'editor' | 'viewer'
+const ownerEmails = new Map(); // tripId -> owner email
+
+export function roleOf(id) { return roles.get(String(id)) || null; }
+
+async function loadRoles() {
+  if (!isSignedIn()) return;
+  const { data, error } = await client.rpc('ts_my_trips');
+  if (error) throw error;
+  roles.clear(); ownerEmails.clear();
+  for (const r of data || []) { roles.set(r.trip_id, r.my_role); ownerEmails.set(r.trip_id, r.owner_email); }
+}
+
+function uid() { return (session && session.user && session.user.id) || ''; }
 
 function lib() {
   return typeof window !== 'undefined' && window.supabase && window.supabase.createClient ? window.supabase : null;
@@ -73,6 +87,7 @@ function ts(v) {
 
 async function pushNow(trip) {
   if (!isSignedIn() || !trip || !trip.id || SKIP_IDS.has(trip.id)) return;
+  if (roleOf(trip.id) === 'viewer') { setStatus('synced'); return; } // view-only: never upload
   const snapshot = JSON.parse(JSON.stringify(trip));
   const localTs = ts(snapshot.updatedAt);
   try {
@@ -82,11 +97,13 @@ async function pushNow(trip) {
       showUpdateBanner();
       return; // someone else saved a newer version; don't overwrite it
     }
-    await client.from(CLOUD_CONFIG.table).upsert({
+    const { error } = await client.from(CLOUD_CONFIG.table).upsert({
       id: snapshot.id,
       data: snapshot,
       updated_at: snapshot.updatedAt || new Date().toISOString()
     });
+    if (error) { setStatus('offline'); return; }
+    if (!roles.has(snapshot.id)) roles.set(snapshot.id, 'owner');
     setStatus('synced');
   } catch {
     setStatus('offline');
@@ -95,6 +112,7 @@ async function pushNow(trip) {
 
 export function queuePush(trip) {
   if (suppress > 0 || !isSignedIn() || !trip || !trip.id || SKIP_IDS.has(trip.id)) return;
+  if (roleOf(trip.id) === 'viewer') return;
   const id = String(trip.id);
   clearTimeout(timers.get(id));
   setStatus('saving');
@@ -103,14 +121,35 @@ export function queuePush(trip) {
 
 export async function deleteRemote(id) {
   if (suppress > 0 || !isSignedIn() || !id || SKIP_IDS.has(id)) return;
+  const role = roleOf(id);
   try {
-    await client.from(CLOUD_CONFIG.table).delete().eq('id', String(id));
+    if (role === 'owner') await client.from(CLOUD_CONFIG.table).delete().eq('id', String(id));
+    else if (role) await client.rpc('ts_leave_trip', { tid: String(id) });
+    roles.delete(String(id));
   } catch {}
 }
 
 export async function withoutEcho(fn) {
   suppress += 1;
   try { return await fn(); } finally { suppress -= 1; }
+}
+
+// Remove synced trips from this device after sign-out or when a different account signs in.
+export async function wipeIfNeeded(localTrips, helpers) {
+  const flagged = localStorage.getItem('ts-cloud-wipe') === '1';
+  const last = localStorage.getItem('ts-cloud-uid') || '';
+  const switched = isSignedIn() && last && last !== uid();
+  if (!flagged && !switched) return localTrips;
+  const keep = [];
+  await withoutEcho(async () => {
+    for (const t of localTrips) {
+      if (SKIP_IDS.has(t.id)) { keep.push(t); continue; }
+      await helpers.deleteLocal(t.id);
+    }
+  });
+  await helpers.setKnown([]);
+  localStorage.removeItem('ts-cloud-wipe');
+  return keep;
 }
 
 // Merge cloud trips into local ones. Returns the new local trip list.
@@ -125,6 +164,8 @@ export async function syncOnLoad(localTrips, helpers) {
     return localTrips;
   }
   if (!remote) return localTrips;
+  try { await loadRoles(); } catch {}
+  localStorage.setItem('ts-cloud-uid', uid());
   const known = new Set((await helpers.getKnown()) || []);
   const remoteIds = new Set(remote.map((r) => r.id));
   const out = [];
@@ -133,7 +174,9 @@ export async function syncOnLoad(localTrips, helpers) {
   await withoutEcho(async () => {
     for (const r of remote) {
       const local = byId.get(r.id);
-      if (!local || ts(r.data.updatedAt || r.updated_at) > ts(local.updatedAt)) {
+      const rTs = ts(r.data.updatedAt || r.updated_at);
+      const viewer = roleOf(r.id) === 'viewer';
+      if (!local || (viewer ? rTs !== ts(local.updatedAt) : rTs > ts(local.updatedAt))) {
         const fresh = helpers.normalize(Object.assign({}, r.data, { updatedAt: r.data.updatedAt || r.updated_at }));
         await helpers.saveLocal(fresh);
         byId.set(r.id, fresh);
@@ -240,7 +283,8 @@ function renderPill() {
   const a = document.createElement('a');
   a.textContent = '登出 Sign out';
   a.onclick = async () => {
-    if (!confirm('登出？此裝置上的行程會保留。\nSign out? Trips stay on this device.')) return;
+    if (!confirm('登出？同步咗嘅行程會喺呢部裝置移除（雲端仍然保留）。\nSign out? Synced trips are removed from this device (they stay in the cloud).')) return;
+    localStorage.setItem('ts-cloud-wipe', '1');
     await signOut();
     location.reload();
   };
@@ -251,7 +295,7 @@ if (typeof window !== 'undefined') {
   // The app switches views with history.pushState (no hashchange event), so re-check periodically
   window.addEventListener('hashchange', renderPill);
   window.addEventListener('popstate', renderPill);
-  setInterval(renderPill, 800);
+  setInterval(() => { renderPill(); decorate(); }, 800);
 }
 
 let bannerShown = false;
@@ -313,4 +357,147 @@ export function showSignInGate() {
       }
     };
   });
+}
+
+
+/* ---------------- sharing UI ---------------- */
+
+const SHARE_CSS = `
+.ts-share-row{display:flex;align-items:center;gap:8px;margin-top:10px;flex-wrap:wrap}
+.ts-share-btn{font:600 13px -apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;border:1px solid #CBD5E1;background:#fff;color:#0F3D4C;border-radius:999px;padding:5px 12px;cursor:pointer}
+.ts-shared-chip{font:12px -apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;background:#EEF2FF;color:#3730A3;border-radius:999px;padding:4px 10px}
+#ts-viewonly{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(72px + env(safe-area-inset-bottom));z-index:9000;background:#3730A3;color:#fff;border-radius:999px;padding:6px 14px;font:13px -apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;box-shadow:0 4px 14px rgba(0,0,0,.2);white-space:nowrap}
+#ts-share-modal{position:fixed;inset:0;z-index:99999;background:rgba(15,23,42,.55);display:flex;align-items:center;justify-content:center;padding:18px;font-family:-apple-system,BlinkMacSystemFont,'PingFang TC','Noto Sans TC','Segoe UI',Roboto,sans-serif}
+#ts-share-modal .box{background:#fff;color:#111827;border-radius:16px;padding:20px;max-width:400px;width:100%;box-shadow:0 20px 50px rgba(0,0,0,.25);max-height:85vh;overflow:auto}
+#ts-share-modal h2{margin:0 0 4px;font-size:18px}
+#ts-share-modal p{margin:0 0 12px;font-size:13px;color:#4B5563;line-height:1.45}
+#ts-share-modal ul{list-style:none;margin:0 0 14px;padding:0}
+#ts-share-modal li{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:8px 0;border-bottom:1px solid #F1F5F9;font-size:14px}
+#ts-share-modal li small{color:#64748B}
+#ts-share-modal input,#ts-share-modal select{font-size:16px;padding:10px;border:1px solid #CBD5E1;border-radius:10px;box-sizing:border-box}
+#ts-share-modal input{width:100%;margin-bottom:8px}
+#ts-share-modal .row{display:flex;gap:8px}
+#ts-share-modal .row select{flex:1}
+#ts-share-modal button.primary{flex:1;font-size:15px;padding:10px;border:0;border-radius:10px;background:#0F3D4C;color:#fff;font-weight:600}
+#ts-share-modal button.link{background:none;border:0;color:#B91C1C;font-size:13px;cursor:pointer}
+#ts-share-modal .err{color:#B91C1C;font-size:13px;min-height:18px;margin:6px 0}
+#ts-share-modal .close{margin-top:10px;width:100%;background:#F1F5F9;border:0;border-radius:10px;padding:10px;font-size:14px}
+`;
+function ensureShareCss() {
+  if (document.getElementById('ts-share-css')) return;
+  const st = document.createElement('style'); st.id = 'ts-share-css'; st.textContent = SHARE_CSS;
+  document.head.appendChild(st);
+}
+
+const ROLE_LABEL = { owner: '擁有者 Owner', editor: '可編輯 Can edit', viewer: '只可睇 View only' };
+
+function decorate() {
+  if (typeof document === 'undefined' || !isSignedIn()) return;
+  ensureShareCss();
+  document.querySelectorAll('.trip-shelf-card[data-trip-id]').forEach((card) => {
+    const id = card.getAttribute('data-trip-id');
+    const role = roleOf(id);
+    const key = role || 'none';
+    if (card.getAttribute('data-ts-decorated') === key) return;
+    card.querySelectorAll('.ts-share-row').forEach((n) => n.remove());
+    card.setAttribute('data-ts-decorated', key);
+    if (!role) return;
+    const row = document.createElement('div');
+    row.className = 'ts-share-row';
+    if (role === 'owner') {
+      const b = document.createElement('button');
+      b.type = 'button'; b.className = 'ts-share-btn'; b.textContent = '👥 分享 Share';
+      b.addEventListener('click', (e) => { e.stopPropagation(); e.preventDefault(); openShareModal(id); });
+      row.appendChild(b);
+    } else {
+      const c = document.createElement('span');
+      c.className = 'ts-shared-chip';
+      c.textContent = `👥 ${ownerEmails.get(id) || ''} 分享 · ${ROLE_LABEL[role]}`;
+      row.appendChild(c);
+    }
+    card.appendChild(row);
+  });
+  // view-only banner inside a trip
+  const m = /^#trip\/([^/?#]+)/.exec(location.hash || '');
+  const tripId = m ? decodeURIComponent(m[1]) : '';
+  let ban = document.getElementById('ts-viewonly');
+  if (tripId && roleOf(tripId) === 'viewer') {
+    if (!ban) {
+      ban = document.createElement('div'); ban.id = 'ts-viewonly';
+      ban.textContent = '👀 只可睇 View only · 改動唔會儲存 changes won\'t be saved';
+      document.body.appendChild(ban);
+    }
+  } else if (ban) ban.remove();
+}
+
+function friendlyError(msg) {
+  const m = String(msg || '');
+  if (m.includes('no account')) return '搵唔到呢個 email 嘅帳戶（要先喺 Supabase 開戶）· No account with that email yet';
+  if (m.includes('that is you')) return '呢個係你自己 · That is you';
+  if (m.includes('only the owner')) return '只有擁有者可以分享 · Only the owner can share';
+  return '出錯，請再試 · Something went wrong, try again';
+}
+
+async function openShareModal(tripId) {
+  ensureShareCss();
+  document.getElementById('ts-share-modal')?.remove();
+  const wrap = document.createElement('div');
+  wrap.id = 'ts-share-modal';
+  wrap.innerHTML = `<div class="box">
+      <h2>👥 分享行程 Share trip</h2>
+      <p>預設只有你睇到。加入對方嘅 email（佢要有帳戶）。<br>Only you can see this trip unless you add someone (they need an account).</p>
+      <ul class="people"><li><small>載入中… Loading…</small></li></ul>
+      <form>
+        <input type="email" name="email" placeholder="Email" required autocomplete="off">
+        <div class="row">
+          <select name="role"><option value="viewer">只可睇 View only</option><option value="editor">可編輯 Can edit</option></select>
+          <button class="primary" type="submit">加入 Add</button>
+        </div>
+        <div class="err"></div>
+      </form>
+      <button class="close" type="button">完成 Done</button>
+    </div>`;
+  document.body.appendChild(wrap);
+  const close = () => wrap.remove();
+  wrap.querySelector('.close').onclick = close;
+  wrap.addEventListener('click', (e) => { if (e.target === wrap) close(); });
+  const list = wrap.querySelector('.people');
+  const err = wrap.querySelector('.err');
+
+  async function refresh() {
+    const { data, error } = await client.rpc('ts_trip_people', { tid: tripId });
+    if (error) { list.innerHTML = '<li><small>載入失敗 Could not load</small></li>'; return; }
+    list.innerHTML = '';
+    for (const p of data || []) {
+      const li = document.createElement('li');
+      const left = document.createElement('span');
+      left.innerHTML = `${p.email.replace(/[<>&]/g, '')}<br><small>${ROLE_LABEL[p.role] || p.role}</small>`;
+      li.appendChild(left);
+      if (p.role !== 'owner') {
+        const rm = document.createElement('button');
+        rm.type = 'button'; rm.className = 'link'; rm.textContent = '移除 Remove';
+        rm.onclick = async () => {
+          if (!confirm(`移除 ${p.email}？ Remove access?`)) return;
+          const { error: e2 } = await client.rpc('ts_unshare_trip', { tid: tripId, member: p.user_id });
+          if (e2) err.textContent = friendlyError(e2.message); else refresh();
+        };
+        li.appendChild(rm);
+      }
+      list.appendChild(li);
+    }
+  }
+  refresh();
+
+  wrap.querySelector('form').onsubmit = async (e) => {
+    e.preventDefault();
+    err.textContent = '';
+    const f = e.target;
+    const btn = f.querySelector('button.primary');
+    btn.disabled = true;
+    const { error } = await client.rpc('ts_share_trip', { tid: tripId, invitee_email: f.email.value.trim(), member_role: f.role.value });
+    btn.disabled = false;
+    if (error) { err.textContent = friendlyError(error.message); return; }
+    f.email.value = '';
+    refresh();
+  };
 }
