@@ -5,6 +5,7 @@
 import { bi, biSecondary, categoryLabel, esc, I18N, ui } from './i18n.js';
 import {
   computeBudgetSummary,
+  SHOW_BUDGET,
   fmtNumber,
   formatDurationMins,
   formatPrevStationName,
@@ -84,7 +85,7 @@ export function renderPrintDocument(trip, langOverride, coverDataMap = null) {
   html += '<div class="pr-grid-2">';
 
   const transportHeading = (flights.transportMode && flights.transportMode !== 'plane') ? u('overviewTransportTitle') : u('flights');
-  html += `<div class="pr-card"><strong>${esc(transportHeading)}</strong> (${esc(b(flights.status))} · ${esc(`${homeSym(trip)} ${fmtNumber(Math.round(flights.paidHome || 0))}`)})`;
+  html += `<div class="pr-card"><strong>${esc(transportHeading)}</strong> (${esc(b(flights.status))}${SHOW_BUDGET ? ` · ${esc(`${homeSym(trip)} ${fmtNumber(Math.round(flights.paidHome || 0))}`)}` : ''})`;
   (flights.legs || []).forEach((leg) => {
     if (!leg || typeof leg !== 'object') return;
     html += `<div class="pr-notes tabular"><strong>${esc(b(leg.type))} ${esc(leg.flightNo || '')}:</strong> ${esc(b(leg.date))} · ${esc(`${leg.departTime || ''} ${leg.departCode || ''} → ${leg.arriveTime || ''} ${leg.arriveCode || ''}`)}</div>`;
@@ -98,7 +99,7 @@ export function renderPrintDocument(trip, langOverride, coverDataMap = null) {
     `<div class="pr-card pr-cat-hotel"><strong>${esc(b(hotel.name))}</strong> (${esc(b(hotel.status))})` +
       (hotel.nativeAddress ? `<div class="pr-native">${esc(hotel.nativeAddress)}</div>` : '') +
       (hotel.nativeName ? `<div class="pr-notes">${esc(hotel.nativeName)}</div>` : '') +
-      (hotel.roomType ? `<div class="pr-notes">${esc(b(hotel.roomType))} · ${esc(`${homeSym(trip)} ${fmtNumber(Math.round(hotel.paidHome || 0))}`)}</div>` : '') +
+      (hotel.roomType ? `<div class="pr-notes">${esc(b(hotel.roomType))}${SHOW_BUDGET ? ` · ${esc(`${homeSym(trip)} ${fmtNumber(Math.round(hotel.paidHome || 0))}`)}` : ''}</div>` : '') +
     '</div>';
   html += '</div>';
 
@@ -381,6 +382,7 @@ export function renderPrintDocument(trip, langOverride, coverDataMap = null) {
     html += '</tbody></table>';
   }
 
+  if (SHOW_BUDGET) {
   html += `<table class="pr-table"><thead><tr><th>${esc(u('printColItem'))}</th><th style="width:16%">${esc(u('printColStatus'))}</th><th style="width:24%">${esc(u('printColOrig'))}</th><th style="width:18%">${esc(u('printColHome'))}</th></tr></thead><tbody>`;
   fixedItems.forEach((fi) => {
     const pHome = fi.plannedLocal != null ? localToHome(trip, fi.plannedLocal) : Number(fi.plannedHome || 0);
@@ -398,6 +400,7 @@ export function renderPrintDocument(trip, langOverride, coverDataMap = null) {
   });
   html += `<tr><td colspan="3"><strong>${esc(`${u('plannedCore')} / ${u('paidActual')} / ${u('remaining')}`)}</strong></td><td class="tabular"><strong>${esc(`${homeSym(trip)} ${fmtNumber(Math.round(budget.plannedHome))}`)}</strong><br><span style="color:#065F46">${esc(`${u('paidActual')}: ${homeSym(trip)} ${fmtNumber(Math.round(budget.paidHome))}`)}</span><br><span style="color:#475569">${esc(`${u('remaining')}: ${homeSym(trip)} ${fmtNumber(Math.round(budget.remainingHome))}`)}</span></td></tr>`;
   html += '</tbody></table>';
+  }
 
   // Section 5: Seasonal Weather
   html += `<div class="pr-section-title">${esc(u('printSectionWeather'))}</div>`;
