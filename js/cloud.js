@@ -468,7 +468,10 @@ function decorate() {
 
 function friendlyError(msg) {
   const m = String(msg || '');
-  if (m.includes('no account')) return '搵唔到呢個 email 嘅帳戶（要先喺 Supabase 開戶）· No account with that email yet';
+  if (m.includes('invite limit')) return '今日邀請已達上限（每日 5 個）· Daily invite limit reached (5 per day)';
+  if (m.includes('email rate limit')) return '而家寄太多電郵，請遲啲再試 · Too many emails right now, try again later';
+  if (m.includes('already has an account')) return '呢個 email 已經有帳戶 · That email already has an account';
+  if (m.includes('no account')) return '搵唔到呢個 email 嘅帳戶 · No account with that email yet';
   if (m.includes('that is you')) return '呢個係你自己 · That is you';
   if (m.includes('only the owner')) return '只有擁有者可以分享 · Only the owner can share';
   return '出錯，請再試 · Something went wrong, try again';
@@ -481,7 +484,7 @@ async function openShareModal(tripId) {
   wrap.id = 'ts-share-modal';
   wrap.innerHTML = `<div class="box">
       <h2>👥 分享行程 Share trip</h2>
-      <p>預設只有你睇到。加入對方嘅 email（佢要有帳戶）。<br>Only you can see this trip unless you add someone (they need an account).</p>
+      <p>預設只有你睇到。輸入對方 email：有帳戶就即刻加入，未有帳戶就寄邀請。<br>Only you can see this trip. Add someone by email; if they don't have an account yet, they get an invite.</p>
       <ul class="people"><li><small>載入中… Loading…</small></li></ul>
       <form>
         <input type="email" name="email" placeholder="Email" required autocomplete="off">
@@ -530,9 +533,33 @@ async function openShareModal(tripId) {
     const f = e.target;
     const btn = f.querySelector('button.primary');
     btn.disabled = true;
-    const { error } = await client.rpc('ts_share_trip', { tid: tripId, invitee_email: f.email.value.trim(), member_role: f.role.value });
+    const email = f.email.value.trim();
+    const role = f.role.value;
+    const { error } = await client.rpc('ts_share_trip', { tid: tripId, invitee_email: email, member_role: role });
+    if (error && String(error.message || '').includes('no account')) {
+      // Not a user yet: offer to email them an invite (handled server-side by the share-invite function)
+      if (!confirm(`${email} 未有帳戶。要寄邀請電郵俾佢嗎？佢設定密碼後就會見到呢個行程。\n${email} has no account yet. Send them an invite email? They'll see this trip after setting a password.`)) {
+        btn.disabled = false; return;
+      }
+      err.style.color = '#4B5563'; err.textContent = '寄緊邀請… Sending invite…';
+      let msg = '';
+      try {
+        const { data, error: fErr } = await client.functions.invoke('share-invite', { body: { tripId, email, role } });
+        if (fErr) {
+          try { msg = (await fErr.context.json()).error || fErr.message; } catch { msg = fErr.message || 'failed'; }
+        } else if (!data || !data.ok) msg = (data && data.error) || 'failed';
+      } catch (ex) { msg = String(ex && ex.message || ex); }
+      btn.disabled = false;
+      if (msg) { err.style.color = '#B91C1C'; err.textContent = friendlyError(msg); return; }
+      err.style.color = '#065F46';
+      err.textContent = `已寄邀請俾 ${email}（24 小時內有效，記得叫佢睇埋垃圾郵件）· Invite sent, valid 24 hours (ask them to check junk)`;
+      f.email.value = '';
+      refresh();
+      return;
+    }
     btn.disabled = false;
-    if (error) { err.textContent = friendlyError(error.message); return; }
+    if (error) { err.style.color = '#B91C1C'; err.textContent = friendlyError(error.message); return; }
+    err.textContent = '';
     f.email.value = '';
     refresh();
   };
